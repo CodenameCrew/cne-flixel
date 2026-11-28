@@ -115,7 +115,7 @@ class FlxBaseSignal<T> implements IFlxSignal<T>
 
 	var _dispatch:T;
 
-	public function new();
+	public function new() {}
 
 	public function add(listener:T)
 	{
