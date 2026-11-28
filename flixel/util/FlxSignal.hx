@@ -102,17 +102,20 @@ class FlxBaseSignal<T> implements IFlxSignal<T>
 	/**
 	 * Typed function reference used to dispatch this signal.
 	 */
-	public var dispatch:T;
+	public var dispatch(get, never):T;
 
 	var handlers:Array<FlxSignalHandler<T>>;
 	var pendingRemove:Array<FlxSignalHandler<T>>;
 	var processingListeners:Bool = false;
 
-	public function new()
+	function get_dispatch():T
 	{
-		handlers = [];
-		pendingRemove = [];
+		return _dispatch;
 	}
+
+	var _dispatch:T;
+
+	public function new();
 
 	public function add(listener:T)
 	{
@@ -141,10 +144,15 @@ class FlxBaseSignal<T> implements IFlxSignal<T>
 	inline function removeHandler(handler:FlxSignalHandler<T>):Void
 	{
 		if (processingListeners)
-			pendingRemove.push(handler)
+		{
+			if (pendingRemove == null)
+				pendingRemove = [];
+			pendingRemove.push(handler);
+		}
 		else
 		{
-			handlers.remove(handler);
+			if (handlers != null)
+				handlers.remove(handler);
 			handler.destroy();
 		}
 	}
@@ -166,10 +174,14 @@ class FlxBaseSignal<T> implements IFlxSignal<T>
 		removeAll();
 		handlers = null;
 		pendingRemove = null;
+		_dispatch = null;
 	}
 
 	function registerListener(listener:T, dispatchOnce:Bool):FlxSignalHandler<T>
 	{
+		if (handlers == null)
+			handlers = [];
+
 		var handler = getHandler(listener);
 
 		if (handler == null)
@@ -191,6 +203,9 @@ class FlxBaseSignal<T> implements IFlxSignal<T>
 
 	function getHandler(listener:T):FlxSignalHandler<T>
 	{
+		if (handlers == null)
+			return null; // Listener not yet registered.
+
 		for (handler in handlers)
 		{
 			if (#if neko // simply comparing the functions doesn't do the trick on neko
@@ -208,7 +223,13 @@ class FlxSignal0 extends FlxBaseSignal<Void->Void>
 	public function new()
 	{
 		super();
-		this.dispatch = dispatch0;
+	}
+
+	override function get_dispatch():Void->Void
+	{
+		if (_dispatch == null)
+			_dispatch = dispatch0;
+		return _dispatch;
 	}
 
 	public function dispatch0():Void
@@ -222,7 +243,13 @@ class FlxSignal1<T1> extends FlxBaseSignal<T1->Void>
 	public function new()
 	{
 		super();
-		this.dispatch = dispatch1;
+	}
+
+	override function get_dispatch():T1->Void
+	{
+		if (_dispatch == null)
+			_dispatch = dispatch1;
+		return _dispatch;
 	}
 
 	public function dispatch1(value1:T1):Void
@@ -236,7 +263,13 @@ class FlxSignal2<T1, T2> extends FlxBaseSignal<T1->T2->Void>
 	public function new()
 	{
 		super();
-		this.dispatch = dispatch2;
+	}
+
+	override function get_dispatch():T1->T2->Void
+	{
+		if (_dispatch == null)
+			_dispatch = dispatch2;
+		return _dispatch;
 	}
 
 	public function dispatch2(value1:T1, value2:T2):Void
@@ -250,7 +283,13 @@ class FlxSignal3<T1, T2, T3> extends FlxBaseSignal<T1->T2->T3->Void>
 	public function new()
 	{
 		super();
-		this.dispatch = dispatch3;
+	}
+
+	override function get_dispatch():T1->T2->T3->Void
+	{
+		if (_dispatch == null)
+			_dispatch = dispatch3;
+		return _dispatch;
 	}
 
 	public function dispatch3(value1:T1, value2:T2, value3:T3):Void
@@ -264,7 +303,13 @@ class FlxSignal4<T1, T2, T3, T4> extends FlxBaseSignal<T1->T2->T3->T4->Void>
 	public function new()
 	{
 		super();
-		this.dispatch = dispatch4;
+	}
+
+	override function get_dispatch():T1->T2->T3->T4->Void
+	{
+		if (_dispatch == null)
+			_dispatch = dispatch4;
+		return _dispatch;
 	}
 
 	public function dispatch4(value1:T1, value2:T2, value3:T3, value4:T4):Void
@@ -275,7 +320,7 @@ class FlxSignal4<T1, T2, T3, T4> extends FlxBaseSignal<T1->T2->T3->T4->Void>
 
 interface IFlxSignal<T> extends IFlxDestroyable
 {
-	var dispatch:T;
+	var dispatch(get, never):T;
 	function add(listener:T):Void;
 	function addOnce(listener:T):Void;
 	function remove(listener:T):Void;
@@ -292,12 +337,15 @@ class Macro
 		return macro
 		{
 			processingListeners = true;
-			for (handler in handlers)
+			if (handlers != null)
 			{
-				handler.listener($a{exprs});
+				for (handler in handlers)
+				{
+					handler.listener($a{exprs});
 
-				if (handler.dispatchOnce)
-					removeHandler(handler);
+					if (handler.dispatchOnce)
+						removeHandler(handler);
+				}
 			}
 
 			processingListeners = false;
