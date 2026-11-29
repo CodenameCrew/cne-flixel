@@ -118,16 +118,43 @@ class FlxRenderTexture implements IFlxDestroyable
 		_currentBitmap.__drawGL(_camera.canvas, _renderer);
 	}
 
+	static inline var BUCKET:Int = 128;
+
 	function _prepareTexture(width:Int, height:Int):Void
 	{
-		var requireTexture = _currentBitmap == null || (_currentBitmap.width != width || _currentBitmap.height != height);
+		final bucketW:Int = Std.int(Math.ceil(width / BUCKET)) * BUCKET;
+		final bucketH:Int = Std.int(Math.ceil(height / BUCKET)) * BUCKET;
+		
+		var requireTexture = _currentBitmap == null || (_currentBitmap.width != bucketW || _currentBitmap.height != bucketH);
 		if (!requireTexture)
 			return;
 
-		final id:String = Std.string(width) + 'x' + Std.string(height);
+		final id:String = Std.string(bucketW) + 'x' + Std.string(bucketH);
 
 		if (!_bitmaps.exists(id))
-			_bitmaps.set(id, BitmapData.fromTexture(FlxG.stage.context3D.createRectangleTexture(width, height, BGRA, true)));
+		{
+			var count = 0;
+			for (_ in _bitmaps)
+				count++;
+			if (count >= 3)
+			{
+				var stale:Array<String> = [];
+				for (key => bitmap in _bitmaps)
+					if (bitmap != _currentBitmap)
+						stale.push(key);
+						
+				for (key in stale)
+				{
+					var bitmap = _bitmaps.get(key);
+					if (bitmap.__texture != null)
+						bitmap.__texture.dispose();
+					bitmap.dispose();
+					_bitmaps.remove(key);
+				}
+			}
+			
+			_bitmaps.set(id, BitmapData.fromTexture(FlxG.stage.context3D.createRectangleTexture(bucketW, bucketH, BGRA, true)));
+		}
 
 		_currentBitmap = _bitmaps.get(id);
 

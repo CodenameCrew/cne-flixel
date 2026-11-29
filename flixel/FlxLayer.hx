@@ -39,11 +39,19 @@ class FlxLayer extends FlxBasic
 	
 	public var shader:FlxShader;
 	
+	static inline var MAX_TEXTURE_SIZE:Int = 4096;
+	
+	static inline var PIVOT_MARGIN:Int = 48;
+	
+	var _fixedPivotX:Float = Math.NaN;
+	var _fixedPivotY:Float = Math.NaN;
+	var _pivotInitialized:Bool = false;
+	
 	public var angle:Float = 0;
 	
-	public var originX:Float = 0;
+	public var originX:Float = Math.NaN;
 	
-	public var originY:Float = 0;
+	public var originY:Float = Math.NaN;
 	
 	/**
 	 * One render target per camera (textured).
@@ -56,6 +64,10 @@ class FlxLayer extends FlxBasic
 	var _groupedItems:Map<FlxCamera, FlxLayerDrawItem> = [];
 	
 	var _groupedCamera:FlxCamera;
+	
+	var _groupedBounds:FlxLayerBounds = new FlxLayerBounds();
+	
+	var _groupedRotation:FlxMatrix = new FlxMatrix();
 	
 	/**
 	 * Currently used draw stack item (grouped)
@@ -122,15 +134,156 @@ class FlxLayer extends FlxBasic
 		var target = _targets.get(camera);
 		if (target == null)
 		{
-			target = new FlxLayerTarget(this, new FlxRenderTexture(camera.width, camera.height));
+			target = new FlxLayerTarget(this, new FlxRenderTexture(1, 1));
 			_targets.set(camera, target);
+			target.bounds.pivotX = camera.width / 2;
+			target.bounds.pivotY = camera.height / 2;
 		}
-		else if (target.texture.width != camera.width || target.texture.height != camera.height)
-		{
-			target.texture.init(camera.width, camera.height);
-			target.used = false;
-		}
+		refreshTarget(camera, target);
 		return target;
+	}
+	
+	public function resetRotationPivot():Void
+	{
+		_pivotInitialized = false;
+		_fixedPivotX = Math.NaN;
+		_fixedPivotY = Math.NaN;
+	}
+	
+	function buildRotation(camera:FlxCamera, pivotX:Float, pivotY:Float, out:FlxMatrix):Bool
+	{
+		out.identity();
+		var rotated = false;
+		
+		if (angle != 0)
+		{
+			if (!_pivotInitialized)
+			{
+				_fixedPivotX = pivotX;
+				_fixedPivotY = pivotY;
+				_pivotInitialized = true;
+			}
+			
+			var ox = Math.isNaN(originX) ? _fixedPivotX : originX;
+			var oy = Math.isNaN(originY) ? _fixedPivotY : originY;
+			
+			var rad = angle * Math.PI / 180;
+			
+			out.translate(-ox, -oy);
+			out.rotateWithTrig(Math.cos(rad), Math.sin(rad));
+			out.translate(ox, oy);
+			
+			rotated = true;
+		}
+		
+		if (!camera.rotateSprite && camera.angle != 0)
+		{
+			out.translate(-camera.width / 2, -camera.height / 2);
+			out.rotateWithTrig(camera._cosAngle, camera._sinAngle);
+			out.translate(camera.width / 2, camera.height / 2);
+			rotated = true;
+		}
+		return rotated;
+	}
+	
+	/*
+	 * this fixes the jaggys and clipping
+	 */
+	function refreshTarget(camera:FlxCamera, target:FlxLayerTarget):Bool
+	{
+		var vl = camera.viewMarginLeft;
+		var vt = camera.viewMarginTop;
+		var vr = camera.viewMarginRight;
+		var vb = camera.viewMarginBottom;
+		
+		target.rotated = buildRotation(camera, target.bounds.pivotX, target.bounds.pivotY, target.rotation);
+		
+		var minX = vl, minY = vt, maxX = vr, maxY = vb;
+		if (target.rotated)
+		{
+			var inv = target.helper;
+			inv.copyFrom(target.rotation);
+			inv.invert();
+			
+			minX = minY = Math.POSITIVE_INFINITY;
+			maxX = maxY = Math.NEGATIVE_INFINITY;
+			for (i in 0...4)
+			{
+				var cx = (i == 0 || i == 3) ? vl : vr;
+				var cy = (i < 2) ? vt : vb;
+				var px = inv.a * cx + inv.c * cy + inv.tx;
+				var py = inv.b * cx + inv.d * cy + inv.ty;
+				if (px < minX)
+					minX = px;
+				if (px > maxX)
+					maxX = px;
+				if (py < minY)
+					minY = py;
+				if (py > maxY)
+					maxY = py;
+			}
+		}
+		
+		if (target.rotated && angle != 0 && (Math.isNaN(originX) || Math.isNaN(originY)))
+		{
+			minX -= PIVOT_MARGIN;
+			minY -= PIVOT_MARGIN;
+			maxX += PIVOT_MARGIN;
+			maxY += PIVOT_MARGIN;
+		}
+		
+		var left:Float;
+		var top:Float;
+		var regionW:Float;
+		var regionH:Float;
+		
+		if (target.rotated)
+		{
+			var centerX = (minX + maxX) * 0.5;
+			var centerY = (minY + maxY) * 0.5;
+			
+			var margin = (angle != 0 && (Math.isNaN(originX) || Math.isNaN(originY))) ? PIVOT_MARGIN * 2 : 0;
+			
+			var side = Math.ceil(Math.sqrt((vr - vl) * (vr - vl) + (vb - vt) * (vb - vt)) + margin);
+			
+			regionW = side;
+			regionH = side;
+			
+			left = centerX - side * 0.5;
+			top = centerY - side * 0.5;
+		}
+		else
+		{
+			left = Math.floor(minX);
+			top = Math.floor(minY);
+			
+			regionW = Math.max(1, Math.ceil(maxX) - left);
+			regionH = Math.max(1, Math.ceil(maxY) - top);
+		}
+		var sx = Math.max(0.01, Math.abs(camera.totalScaleX));
+		var sy = Math.max(0.01, Math.abs(camera.totalScaleY));
+		
+		var tw = Math.ceil(regionW * sx);
+		var th = Math.ceil(regionH * sy);
+		if (tw > MAX_TEXTURE_SIZE)
+			tw = MAX_TEXTURE_SIZE;
+		if (th > MAX_TEXTURE_SIZE)
+			th = MAX_TEXTURE_SIZE;
+			
+		target.left = left;
+		target.top = top;
+		target.scaleX = tw / regionW;
+		target.scaleY = th / regionH;
+		
+		target.smooth = target.rotated || (camera.rotateSprite && camera.angle != 0);
+		
+		if (target.texture.width != tw || target.texture.height != th)
+		{
+			target.texture.init(tw, th);
+			target.used = false;
+			return true;
+		}
+		return false;
 	}
 
 	@:noCompletion
@@ -239,13 +392,15 @@ class FlxLayer extends FlxBasic
 	@:allow(flixel.system.frontEnds.CameraFrontEnd)
 	function clearDrawStack():Void
 	{
+		_groupedBounds.commit();
+		
 		for (camera => target in _targets)
 		{
-			if (target.used || target.texture.width != camera.width || target.texture.height != camera.height)
-			{
-				target.texture.init(camera.width, camera.height);
-				target.used = false;
-			}
+			target.bounds.commit();
+			var wasUsed = target.used;
+			if (!refreshTarget(camera, target) && wasUsed)
+				target.texture.init(target.texture.width, target.texture.height);
+			target.used = false;
 		}
 
 		var currTiles = _headTiles;
@@ -316,41 +471,29 @@ class FlxLayer extends FlxBasic
 		}
 		else if (layerAsTexture)
 		{
-			if (!camera.rotateSprite && camera.angle != 0)
-			{
-				matrix.translate(-camera.width / 2, -camera.height / 2);
-				matrix.rotateWithTrig(camera._cosAngle, camera._sinAngle);
-				matrix.translate(camera.width / 2, camera.height / 2);
-			}
-			
 			var target = getTarget(camera);
 			target.used = true;
+			target.bounds.add(frame, matrix);
+			
+			matrix.translate(-target.left, -target.top);
+			matrix.scale(target.scaleX, target.scaleY);
+			
 			target.texture.camera.drawPixels(frame, pixels, matrix, transform, blend, smoothing, shader, wrapMode, depthCompareMode);
 		}
 		else
 		{
 			_groupedCamera = camera;
 
-			// 1. Apply camera rotation (if any)
-			if (!camera.rotateSprite && camera.angle != 0)
+			if (Math.isNaN(_groupedBounds.pivotX))
 			{
-				matrix.translate(-camera.width / 2, -camera.height / 2);
-				matrix.rotateWithTrig(camera._cosAngle, camera._sinAngle);
-				matrix.translate(camera.width / 2, camera.height / 2);
+				_groupedBounds.pivotX = camera.width / 2;
+				_groupedBounds.pivotY = camera.height / 2;
 			}
+			_groupedBounds.add(frame, matrix);
 
-			// 2. Apply layer rotation
-			if (angle != 0)
-			{
-				var ox = originX != 0 ? originX : camera.width / 2;
-				var oy = originY != 0 ? originY : camera.height / 2;
-				var rad = angle * Math.PI / 180;
-				matrix.translate(-ox, -oy);
-				matrix.rotateWithTrig(Math.cos(rad), Math.sin(rad));
-				matrix.translate(ox, oy);
-			}
-			
-			// 3. Apply layer alpha and colorTransform
+			if (buildRotation(camera, _groupedBounds.currentX(), _groupedBounds.currentY(), _groupedRotation))
+				matrix.concat(_groupedRotation);
+
 			var finalTransform = transform;
 			if (alpha != 1 || (colorTransform != null && (colorTransform.hasRGBMultipliers() || colorTransform.hasRGBAOffsets())))
 			{
@@ -386,8 +529,7 @@ class FlxLayer extends FlxBasic
 			
 			var isColored = (finalTransform != null && finalTransform.hasRGBMultipliers());
 			var hasColorOffsets:Bool = (finalTransform != null && finalTransform.hasRGBAOffsets());
-			
-			// 4. Apply layer blend, shader, and antialiasing to the draw batch
+
 			var finalBlend = blend != null ? blend : this.blend;
 			var finalShader = shader != null ? shader : this.shader;
 			var finalSmoothing = smoothing || this.antialiasing;
@@ -501,24 +643,22 @@ class FlxLayer extends FlxBasic
 		
 		var quad = target.quad;
 		quad.graphics = texture.graphic;
-		quad.antialiasing = antialiasing;
+		quad.antialiasing = antialiasing || target.smooth;
 		quad.colored = transform != null && transform.hasRGBMultipliers();
 		quad.hasColorOffsets = transform != null && transform.hasRGBAOffsets();
 		quad.blend = blend;
 		quad.shader = shader;
 		quad.reset();
 		
-		target.matrix.identity();
+		var rotated = buildRotation(cam, target.bounds.currentX(), target.bounds.currentY(), target.rotation);
 		
-		if (angle != 0)
-		{
-			var ox = originX != 0 ? originX : texture.width / 2;
-			var oy = originY != 0 ? originY : texture.height / 2;
-			var rad = angle * Math.PI / 180;
-			target.matrix.translate(-ox, -oy);
-			target.matrix.rotateWithTrig(Math.cos(rad), Math.sin(rad));
-			target.matrix.translate(ox, oy);
-		}
+		target.matrix.identity();
+		target.matrix.scale(1 / target.scaleX, 1 / target.scaleY);
+		target.matrix.translate(target.left, target.top);
+		if (rotated)
+			target.matrix.concat(target.rotation);
+		
+		texture.graphic.imageFrame.frame.frame.set(0, 0, texture.width, texture.height);
 		
 		quad.addQuad(texture.graphic.imageFrame.frame, target.matrix, transform);
 		quad.render(cam);
@@ -567,10 +707,75 @@ private class FlxLayerTarget
 	
 	public var used:Bool = false;
 	
+	public var left:Float = 0;
+	public var top:Float = 0;
+	
+	public var bounds:FlxLayerBounds = new FlxLayerBounds();
+	
+	public var rotation:FlxMatrix = new FlxMatrix();
+	public var helper:FlxMatrix = new FlxMatrix();
+	public var rotated:Bool = false;
+	
+	public var smooth:Bool = false;
+	
+	public var scaleX:Float = 1;
+	public var scaleY:Float = 1;
+	
 	public function new(layer:FlxLayer, texture:FlxRenderTexture)
 	{
 		this.texture = texture;
 		this.item = new FlxLayerDrawItem(layer, this);
 		this.quad = #if FLX_RENDER_TRIANGLE new FlxDrawTrianglesItem() #else new FlxDrawQuadsItem() #end;
+	}
+}
+private class FlxLayerBounds
+{
+	public var pivotX:Float = Math.NaN;
+	public var pivotY:Float = Math.NaN;
+	
+	var minX:Float = Math.POSITIVE_INFINITY;
+	var minY:Float = Math.POSITIVE_INFINITY;
+	var maxX:Float = Math.NEGATIVE_INFINITY;
+	var maxY:Float = Math.NEGATIVE_INFINITY;
+	
+	public function new() {}
+	
+	public function add(frame:FlxFrame, m:FlxMatrix):Void
+	{
+		var hw = frame.frame.width * 0.5;
+		var hh = frame.frame.height * 0.5;
+		var px = m.a * hw + m.c * hh + m.tx;
+		var py = m.b * hw + m.d * hh + m.ty;
+		
+		if (px < minX)
+			minX = px;
+		if (px > maxX)
+			maxX = px;
+		if (py < minY)
+			minY = py;
+		if (py > maxY)
+			maxY = py;
+	}
+	
+	public function currentX():Float
+	{
+		return maxX >= minX ? (minX + maxX) * 0.5 : pivotX;
+	}
+	
+	public function currentY():Float
+	{
+		return maxY >= minY ? (minY + maxY) * 0.5 : pivotY;
+	}
+	
+	public function commit():Void
+	{
+		if (maxX >= minX && maxY >= minY)
+		{
+			pivotX = (minX + maxX) * 0.5;
+			pivotY = (minY + maxY) * 0.5;
+		}
+		
+		minX = minY = Math.POSITIVE_INFINITY;
+		maxX = maxY = Math.NEGATIVE_INFINITY;
 	}
 }
