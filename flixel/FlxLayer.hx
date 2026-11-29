@@ -157,15 +157,8 @@ class FlxLayer extends FlxBasic
 		
 		if (angle != 0)
 		{
-			if (!_pivotInitialized)
-			{
-				_fixedPivotX = pivotX;
-				_fixedPivotY = pivotY;
-				_pivotInitialized = true;
-			}
-			
-			var ox = Math.isNaN(originX) ? _fixedPivotX : originX;
-			var oy = Math.isNaN(originY) ? _fixedPivotY : originY;
+			var ox = Math.isNaN(originX) ? pivotX : originX;
+			var oy = Math.isNaN(originY) ? pivotY : originY;
 			
 			var rad = angle * Math.PI / 180;
 			
@@ -650,7 +643,7 @@ class FlxLayer extends FlxBasic
 		quad.shader = shader;
 		quad.reset();
 		
-		var rotated = buildRotation(cam, target.bounds.currentX(), target.bounds.currentY(), target.rotation);
+		var rotated = buildRotation(cam, target.bounds.pivotX, target.bounds.pivotY, target.rotation);
 		
 		target.matrix.identity();
 		target.matrix.scale(1 / target.scaleX, 1 / target.scaleY);
