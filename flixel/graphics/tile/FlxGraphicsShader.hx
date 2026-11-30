@@ -100,7 +100,7 @@ vec4 flixel_texture2D(sampler2D bitmap, vec2 coord) {
 	return color;
 }
 
-#define map(value, min1, max1, min2, max2) min2 + (value - min1) * (max2 - min2) / (max1 - min1)
+#define map(value, min1, max1, min2, max2) mix(min2, max2, ((value) - (min1)) / ((max1) - (min1)))
 
 vec2 getCamPos(vec2 pos) {
 	vec4 size = _camSize / openfl_TextureSize.xyxy;
