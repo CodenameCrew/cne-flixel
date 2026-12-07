@@ -1336,7 +1336,7 @@ class FlxSound extends FlxBasic
 		if (!loaded) return 0.0;
 		else if (_completed) return source.length - offset;
 
-		final currentTime = Math.max(source.currentTime - offset - source.latency, 0.0);
+		final currentTime = Math.max(source.currentTime - source.latency, _loopTime) - offset;
 		if (!source.playing)
 		{
 			_timeTicks = null;
