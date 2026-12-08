@@ -49,6 +49,12 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	public var wheel(default, null):Int = 0;
 
 	/**
+	 * Unrounded raw sum of every mouse wheel event this frame.
+	 * Supports high-precision values from high-resolution wheels (like trackpads).
+	 */
+	public var wheelHiRes(default, null):Float = 0;
+
+	/**
 	 * A display container for the mouse cursor. It is a child of FlxGame and
 	 * sits at the right "height". Not used on flash with the native cursor API.
 	 */
@@ -260,6 +266,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	var _cursor(get, set):Bitmap;
 	var _cursorBitmapData:BitmapData;
 	var _wheelUsed:Bool = false;
+	var _wheelResidual:Float = 0;
 	var _visibleWhenFocusLost:Bool = true;
 
 	/**
@@ -607,6 +614,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 		if (!_wheelUsed)
 		{
 			wheel = 0;
+			wheelHiRes = 0;
 		}
 		_wheelUsed = false;
 		if (justPressed)
@@ -684,8 +692,23 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 	{
 		if (enabled)
 		{
+			if (!_wheelUsed)
+			{
+				wheel = 0;
+				wheelHiRes = 0;
+			}
 			_wheelUsed = true;
-			wheel = flashEvent.delta;
+
+			var delta:Float = flashEvent.deltaY;
+			wheelHiRes += delta;
+
+			if (delta != 0 && _wheelResidual != 0 && (delta > 0) != (_wheelResidual > 0))
+				_wheelResidual = 0;  // in case of direction change  - Nex
+
+			_wheelResidual += delta;
+			var ticks:Int = Std.int(_wheelResidual);
+			_wheelResidual -= ticks;
+			wheel += ticks;
 		}
 	}
 
@@ -954,7 +977,7 @@ class FlxMouse extends FlxPointer implements IFlxInputManager
 			_stage.dispatchEvent(new MouseEvent(MouseEvent.MOUSE_UP, true, false, record.x, record.y));
 		}
 		_lastLeftButtonState = _leftButton.current = record.button;
-		wheel = record.wheel;
+		wheelHiRes = wheel = record.wheel;
 		_rawX = record.x;
 		_rawY = record.y;
 		updatePositions();
