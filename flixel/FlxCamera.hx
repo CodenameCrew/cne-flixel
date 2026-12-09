@@ -628,9 +628,12 @@ class FlxCamera extends FlxBasic
 	 * @param shader Shader to add
 	 * @return ShaderFilter
 	 */
-	public function addShader(shader:FlxShader)
+	public function addShader(shader:FlxShader):ShaderFilter
 	{
-		if (filters == null) filters = [];
+		if (shader == null)
+			return null;
+
+		filters ??= [];
 
 		final filter = new ShaderFilter(shader);
 		filters.push(filter);
@@ -644,7 +647,10 @@ class FlxCamera extends FlxBasic
 	 */
 	public function removeShader(shader:FlxShader):Bool
 	{
-		if (filters == null) filters = [];
+		if (shader == null)
+			return true;
+
+		filters ??= [];
 
 		for (f in filters) {
 			if (f is ShaderFilter) {
