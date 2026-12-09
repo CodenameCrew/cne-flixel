@@ -261,10 +261,14 @@ class FlxGame extends Sprite
 	 * @param shader Shader to add
 	 * @return ShaderFilter
 	 */
-	public function addShader(shader:FlxShader)
+	public function addShader(shader:FlxShader):ShaderFilter
 	{
+		if (shader == null)
+			return null;
+
+		_filters ??= [];
+
 		var filter:ShaderFilter = null;
-		if (_filters == null) _filters = [];
 		_filters.push(filter = new ShaderFilter(shader));
 		return filter;
 	}
@@ -276,8 +280,11 @@ class FlxGame extends Sprite
 	 */
 	public function removeShader(shader:FlxShader):Bool
 	{
-		if (_filters == null)
-			_filters = [];
+		if (shader == null)
+			return true;
+
+		_filters ??= [];
+
 		for (f in _filters)
 		{
 			if (f is ShaderFilter)
