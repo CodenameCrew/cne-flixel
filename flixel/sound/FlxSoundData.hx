@@ -287,6 +287,12 @@ class FlxSoundData implements IFlxDestroyable
 	public var unused(default, null):Bool;
 
 	/**
+	 * The affected volume when using this sound data. Not affected by SoundFrontEnd.applySoundCurve
+	 * NOTE: Setting this while playing does not immediately sets the volume, it's sources need to be restarted.
+	 */
+	public var volume:Float = 1.0;
+
+	/**
 	 * The number of bits per sample in the sound data.
 	 */
 	public var bitsPerSample(get, never):Int;
