@@ -11,6 +11,9 @@ import flixel.system.FlxAssets;
 import flixel.util.FlxColor;
 import flixel.util.FlxDestroyUtil;
 import openfl.display.BitmapData;
+#if FLX_OPENGL_AVAILABLE
+import lime.graphics.opengl.GL;
+#end
 
 /**
  * `BitmapData` wrapper which is used for rendering.
@@ -353,6 +356,12 @@ class FlxGraphic implements IFlxDestroyable
 	public var imageFrame(get, null):FlxImageFrame;
 
 	/**
+	 * Current memory usage of this graphic in bytes.
+	 * Updates only if bitmap is set.
+	 */
+	public var memoryUsage(get, never):Int;
+
+	/**
 	 * Atlas frames for this graphic.
 	 * You should fill it yourself with one of `FlxAtlasFrames`'s static methods
 	 * (like `fromTexturePackerJson()`, `fromTexturePackerXml()`, etc).
@@ -389,6 +398,8 @@ class FlxGraphic implements IFlxDestroyable
 
 	@:allow(flixel.system.frontEnds.BitmapFrontEnd)
 	var mustDestroy:Bool = false;
+
+	var _memoryUsage:Int;
 	
 	/**
 	 * Internal var holding `FlxImageFrame` for the whole bitmap of this graphic.
@@ -480,6 +491,9 @@ class FlxGraphic implements IFlxDestroyable
 
 		frameCollections = null;
 		frameCollectionTypes = null;
+
+		FlxG.bitmap._memoryUsage -= _memoryUsage;
+		_memoryUsage = 0;
 	}
 
 	/**
@@ -586,6 +600,11 @@ class FlxGraphic implements IFlxDestroyable
 	{
 		return canBeRefreshed;
 	}
+
+	inline function get_memoryUsage():Int
+	{
+		return _memoryUsage;
+	}
 	
 	public function incrementUseCount()
 	{
@@ -630,7 +649,7 @@ class FlxGraphic implements IFlxDestroyable
 	function set_bitmap(value:BitmapData):BitmapData
 	{
 		if (value != null)
-		{
+		@:privateAccess {
 			bitmap = value;
 			width = bitmap.width;
 			height = bitmap.height;
@@ -643,6 +662,112 @@ class FlxGraphic implements IFlxDestroyable
 					FlxG.log.warn('Graphic dimensions (${width}x${height}) exceed the maximum allowed size (${max}x${max}), which may cause rendering issues.');
 			}
 			#end
+
+			FlxG.bitmap._memoryUsage -= _memoryUsage;
+
+			#if FLX_OPENGL_AVAILABLE
+			if (bitmap.__texture != null)
+			{
+				var texture = bitmap.__texture;
+				if (texture is openfl.display3D.textures.ASTCTexture)
+				{
+					var bx = 0, by = 0;
+					switch (texture.__internalFormat)
+					{
+						case 0x93B0/*COMPRESSED_RGBA_ASTC_4x4_KHR*/, 0x93D0/*COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR*/:
+							bx = 4;
+							by = 4;
+
+						case 0x93B1/*COMPRESSED_RGBA_ASTC_5x4_KHR*/, 0x93D1/*COMPRESSED_SRGB8_ALPHA8_ASTC_5x4_KHR*/:
+							bx = 5;
+							by = 4;
+
+						case 0x93B2/*COMPRESSED_RGBA_ASTC_5x5_KHR*/, 0x93D2/*COMPRESSED_SRGB8_ALPHA8_ASTC_5x5_KHR*/:
+							bx = 5;
+							by = 5;
+
+						case 0x93B3/*COMPRESSED_RGBA_ASTC_6x5_KHR*/, 0x93D3/*COMPRESSED_SRGB8_ALPHA8_ASTC_6x5_KHR*/:
+							bx = 6;
+							by = 5;
+
+						case 0x93B4/*COMPRESSED_RGBA_ASTC_6x6_KHR*/, 0x93D4/*COMPRESSED_SRGB8_ALPHA8_ASTC_6x6_KHR*/:
+							bx = 6;
+							by = 6;
+
+						case 0x93B5/*COMPRESSED_RGBA_ASTC_8x5_KHR*/, 0x93D5/*COMPRESSED_SRGB8_ALPHA8_ASTC_8x5_KHR*/:
+							bx = 8;
+							by = 5;
+
+						case 0x93B6/*COMPRESSED_RGBA_ASTC_8x6_KHR*/, 0x93D6/*COMPRESSED_SRGB8_ALPHA8_ASTC_8x6_KHR*/:
+							bx = 8;
+							by = 6;
+
+						case 0x93B7/*COMPRESSED_RGBA_ASTC_8x8_KHR*/, 0x93D7/*COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR*/:
+							bx = 8;
+							by = 8;
+
+						case 0x93B8/*COMPRESSED_RGBA_ASTC_10x5_KHR*/, 0x93D8/*COMPRESSED_SRGB8_ALPHA8_ASTC_10x5_KHR*/:
+							bx = 10;
+							by = 5;
+
+						case 0x93B9/*COMPRESSED_RGBA_ASTC_10x6_KHR*/, 0x93D9/*COMPRESSED_SRGB8_ALPHA8_ASTC_10x6_KHR*/:
+							bx = 10;
+							by = 6;
+
+						case 0x93BA/*COMPRESSED_RGBA_ASTC_10x8_KHR*/, 0x93DA/*COMPRESSED_SRGB8_ALPHA8_ASTC_10x8_KHR*/:
+							bx = 10;
+							by = 8;
+
+						case 0x93BB/*COMPRESSED_RGBA_ASTC_10x10_KHR*/, 0x93DB/*COMPRESSED_SRGB8_ALPHA8_ASTC_10x10_KHR*/:
+							bx = 10;
+							by = 10;
+
+						case 0x93BC/*COMPRESSED_RGBA_ASTC_12x10_KHR*/, 0x93DC/*COMPRESSED_SRGB8_ALPHA8_ASTC_12x10_KHR*/:
+							bx = 12;
+							by = 10;
+
+						case 0x93BD/*COMPRESSED_RGBA_ASTC_12x12_KHR*/, 0x93DD/*COMPRESSED_SRGB8_ALPHA8_ASTC_12x12_KHR*/:
+							bx = 12;
+							by = 12;
+
+					}
+					_memoryUsage = (Std.int(texture.__memoryWidth / bx) * Std.int(texture.__memoryHeight / by)) << 4;
+				}
+				else
+				{
+					#if lime_opengl
+					GL.bindTexture(GL.TEXTURE_2D, texture.__textureID);
+
+					var r = GL.getTexLevelParameteri(GL.TEXTURE_2D, 0, 0x805C/*GL_TEXTURE_RED_SIZE*/),
+						g = GL.getTexLevelParameteri(GL.TEXTURE_2D, 0, 0x805D/*GL_TEXTURE_GREEN_SIZE*/),
+						b = GL.getTexLevelParameteri(GL.TEXTURE_2D, 0, 0x805E/*GL_TEXTURE_BLUE_SIZE*/),
+						a = GL.getTexLevelParameteri(GL.TEXTURE_2D, 0, 0x805F/*GL_TEXTURE_ALPHA_SIZE*/),
+						d = GL.getTexLevelParameteri(GL.TEXTURE_2D, 0, 0x884A/*GL_TEXTURE_DEPTH_SIZE*/),
+						s = GL.getTexLevelParameteri(GL.TEXTURE_2D, 0, 0x88F1/*GL_TEXTURE_STENCIL_SIZE*/);
+
+					GL.bindTexture(GL.TEXTURE_2D, texture.__context.__contextState.__currentGLTexture2D);
+
+					_memoryUsage = texture.__memoryWidth * texture.__memoryHeight * ((r + g + b + a + d + s) >> 3);
+					#else
+					// TODO: this is innacurate, maybe make a lookup table of internal formats?
+					_memoryUsage = (texture.__memoryWidth * texture.__memoryHeight) << 3;
+					#end
+				}
+			}
+			else
+			#end
+			if (bitmap.image != null && bitmap.image.buffer != null && bitmap.image.buffer.data != null)
+			{
+				_memoryUsage = bitmap.image.buffer.data.length >> 3;
+			}
+			else
+			{
+				_memoryUsage = (bitmap.width * bitmap.height) << 3;
+			}
+
+			if (_memoryUsage < 0) _memoryUsage = 0;
+
+			FlxG.bitmap._memoryUsage += _memoryUsage;
 		}
 
 		return value;

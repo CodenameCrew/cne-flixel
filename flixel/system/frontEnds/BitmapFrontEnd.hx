@@ -9,6 +9,7 @@ import flixel.util.FlxArrayUtil;
 import flixel.util.FlxColor;
 import openfl.Assets;
 import openfl.display.BitmapData;
+import haxe.Int64;
 #if FLX_OPENGL_AVAILABLE
 import lime.graphics.opengl.GL;
 #end
@@ -37,6 +38,11 @@ class BitmapFrontEnd
 	 */
 	public var whitePixel(get, never):FlxFrame;
 
+	/**
+	 * Current memory usage of flixel tracked graphics in bytes.
+	 */
+	public var memoryUsage(get, never):Int64;
+
 	@:allow(flixel.system.frontEnds.BitmapLogFrontEnd)
 	var _cache:Map<String, FlxGraphic>;
 
@@ -45,6 +51,9 @@ class BitmapFrontEnd
 	var _whitePixel:FlxFrame;
 
 	var _lastUniqueKeyIndex:Int = 0;
+
+	@:allow(flixel.graphics.FlxGraphic)
+	var _memoryUsage:Int64 = 0;
 
 	// CNE Deprecated Variables, soon to be removed?
 	@:allow(flixel.graphics.FlxGraphic)
@@ -458,5 +467,10 @@ class BitmapFrontEnd
 		}
 
 		return _whitePixel;
+	}
+
+	inline function get_memoryUsage():Int64
+	{
+		return _memoryUsage;
 	}
 }
