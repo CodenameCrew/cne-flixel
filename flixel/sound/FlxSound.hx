@@ -1336,7 +1336,8 @@ class FlxSound extends FlxBasic
 		if (!loaded) return 0.0;
 		else if (_completed) return source.length - offset;
 
-		final currentTime = Math.max(source.currentTime - source.latency, source.loopTime) - offset;
+		final currentTime = source.currentTime - offset;
+
 		if (!source.playing)
 		{
 			_timeTicks = null;
@@ -1346,7 +1347,7 @@ class FlxSound extends FlxBasic
 		{
 			_timeTicks = FlxG.game.getTicks();
 			_timeInterpolation = 1.0;
-			return _lastTime = currentTime;
+			return (_lastTime = currentTime) - source.latency;
 		}
 
 		final interpolatedTime = _lastTime + (FlxG.game.getTicks() - _timeTicks) * source.pitch * _timeInterpolation;
@@ -1355,16 +1356,16 @@ class FlxSound extends FlxBasic
 			_timeTicks = FlxG.game.getTicks();
 			if ((_timeInterpolation = 1.0 - (interpolatedTime - currentTime) * 0.001) < 1.0 && _timeInterpolation > 0.9)
 			{
-				return _lastTime = interpolatedTime;
+				return (_lastTime = interpolatedTime) - source.latency;
 			}
 			else
 			{
 				_timeInterpolation = 1.0;
-				return _lastTime = currentTime;
+				return (_lastTime = currentTime) - source.latency;
 			}
 		}
 
-		return interpolatedTime;
+		return interpolatedTime - source.latency;
 	}
 
 	function set_time(value:Float):Float
