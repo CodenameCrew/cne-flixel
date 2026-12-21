@@ -270,6 +270,12 @@ class FlxCamera extends FlxBasic
 	public var zoom(default, set):Float;
 
 	/**
+	 * A property to completely override the margin cut off, set to null to revert back.
+	 * @since CodenameCrew's Flixel
+	 */
+	public var viewOverrideRect:Null<FlxRect>;
+
+	/**
 	 * The margin cut off on the left and right by the camera zooming in (or out), in world space.
 	 * @since 5.2.0
 	 */
@@ -2272,17 +2278,17 @@ class FlxCamera extends FlxBasic
 		return _defaultCameras = value;
 	}
 	
-	inline function get_viewMarginLeft():Float return viewMarginX;
+	inline function get_viewMarginLeft():Float return viewOverrideRect?.left ?? viewMarginX;
 
-	inline function get_viewMarginTop():Float return viewMarginY;
+	inline function get_viewMarginTop():Float return viewOverrideRect?.top ?? viewMarginY;
 
-	inline function get_viewMarginRight():Float return width - viewMarginX;
+	inline function get_viewMarginRight():Float return viewOverrideRect?.right ?? width - viewMarginX;
 
-	inline function get_viewMarginBottom():Float return height - viewMarginY;
+	inline function get_viewMarginBottom():Float return viewOverrideRect?.bottom ?? height - viewMarginY;
 
-	inline function get_viewWidth():Float return width - viewMarginX * 2;
+	inline function get_viewWidth():Float return viewOverrideRect?.width ?? width - viewMarginX * 2;
 
-	inline function get_viewHeight():Float return height - viewMarginY * 2;
+	inline function get_viewHeight():Float return viewOverrideRect?.height ?? height - viewMarginY * 2;
 
 	inline function get_viewX():Float return scroll.x + viewMarginX;
 
