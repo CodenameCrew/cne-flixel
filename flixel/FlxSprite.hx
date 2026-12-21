@@ -916,8 +916,10 @@ class FlxSprite extends FlxObject
 		if (dirty) // rarely
 			calcFrame(useFramePixels);
 
-		if (shader != null && shader is FlxGraphicsShader)
+		#if !nme
+		if (shader != null)
 			shader.setCamSize(_frame.frame.x, _frame.frame.y, _frame.frame.width, _frame.frame.height);
+		#end
 
 		for (camera in getCamerasLegacy())
 		{

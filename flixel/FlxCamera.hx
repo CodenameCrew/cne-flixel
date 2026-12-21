@@ -1263,6 +1263,7 @@ class FlxCamera extends FlxBasic
 			var w = width * initialZoom * FlxG.scaleMode.scale.x * FlxG.stage.window.scale;
 			var h = height * initialZoom * FlxG.scaleMode.scale.y * FlxG.stage.window.scale;
 
+			#if !nme
 			for (f in filters)
 			{
 				if (f is ShaderFilter)
@@ -1294,6 +1295,7 @@ class FlxCamera extends FlxBasic
 					}
 				}
 			}
+			#end
 		}
 		else
 		{

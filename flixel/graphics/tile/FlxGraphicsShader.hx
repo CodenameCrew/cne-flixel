@@ -132,6 +132,13 @@ void main(void) {
 
 	public function setCamSize(x:Float, y:Float, width:Float, height:Float)
 	{
-		data._camSize.value = [x, y, width, height];
+		if (_camSize.value == null) _camSize.value = [x, y, width, height];
+		else {
+			final v = _camSize.value;
+			v[0] = x;
+			v[1] = y;
+			v[2] = width;
+			v[3] = height;
+		}
 	}
 }
