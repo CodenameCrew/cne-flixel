@@ -4,30 +4,13 @@ import openfl.display.GraphicsShader;
 
 class FlxGraphicsShader extends GraphicsShader
 {
-	@:glVertexDontOverride
-	@:glFragmentDontOverride
-	@:glVertexHeader("attribute float openfl_Alpha;
-attribute vec4 openfl_ColorMultiplier;
-attribute vec4 openfl_ColorOffset;
-attribute vec4 openfl_Position;
-attribute vec2 openfl_TextureCoord;
-
-varying float openfl_Alphav;
-varying vec4 openfl_ColorMultiplierv;
-varying vec4 openfl_ColorOffsetv;
-varying vec2 openfl_TextureCoordv;
-
-uniform mat4 openfl_Matrix;
-uniform bool openfl_HasColorTransform;
-uniform vec2 openfl_TextureSize;
-
-attribute float alpha;
+	@:glVertexHeader("attribute float alpha;
 attribute vec4 colorMultiplier;
 attribute vec4 colorOffset;
-
 uniform bool hasTransform;
 uniform bool hasColorTransform;")
 
+	@:glVertexPragmaOverride("body")
 	@:glVertexBody("openfl_TextureCoordv = openfl_TextureCoord;
 
 if (hasColorTransform) {
@@ -61,18 +44,8 @@ void main(void) {
 	gl_Position = openfl_Matrix * openfl_Position;
 }")
 
-	@:glFragmentHeader("varying float openfl_Alphav;
-varying vec4 openfl_ColorMultiplierv;
-varying vec4 openfl_ColorOffsetv;
-varying vec2 openfl_TextureCoordv;
-
-uniform bool openfl_HasColorTransform;
-uniform vec2 openfl_TextureSize;
-uniform sampler2D bitmap;
-
-uniform bool hasTransform;
+	@:glFragmentHeader("uniform bool hasTransform;
 uniform bool hasColorTransform;
-
 uniform vec4 _camSize;
 
 void apply_flixel_transform(inout vec4 color) {
@@ -97,7 +70,7 @@ vec4 applyFlixelEffects(vec4 color) {
 vec4 flixel_texture2D(sampler2D bitmap, vec2 coord) {
 	vec4 color = texture2D(bitmap, coord);
 	apply_flixel_transform(color);
-	return color;
+	return openfl_applyBlend(color);
 }
 
 #define map(value, min1, max1, min2, max2) mix(min2, max2, ((value) - (min1)) / ((max1) - (min1)))
@@ -113,6 +86,7 @@ vec2 camToOg(vec2 pos) {
 #define textureCam(bitmap, pos) flixel_texture2D(bitmap, camToOg(pos))")
 
 	// There's no reason you need #pragma body in your shaders
+	@:glFragmentPragmaOverride("body")
 	@:glFragmentBody("gl_FragColor = flixel_texture2D(bitmap, openfl_TextureCoordv);")
 
 	@:glFragmentSource("#define NO_GUARD_APPLY_FLIXEL_TRANSFORM
@@ -122,7 +96,7 @@ void main(void) {
 	else {
 		vec4 color = texture2D(bitmap, openfl_TextureCoordv);
 		if (color.a != 0.0) apply_flixel_transform(color);
-		gl_FragColor = color;
+		gl_FragColor = openfl_applyBlend(color);
 	}
 }")
 	public function new()
