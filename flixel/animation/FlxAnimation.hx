@@ -124,10 +124,43 @@ class FlxAnimation extends FlxBaseAnimation
 	 */
 	var _playTicks:Null<Float>;
 
-	public var onFinish:FlxTypedSignal<Void->Void> = new FlxTypedSignal();
-	public var onFinishEnd:FlxTypedSignal<Void->Void> = new FlxTypedSignal();
-	public var onPlay:FlxTypedSignal<String->Bool->Bool->Int->Void> = new FlxTypedSignal();
-	public var onLoop:FlxTypedSignal<Void->Void> = new FlxTypedSignal();
+	public var onFinish(get, never):FlxTypedSignal<Void->Void>;
+	public var onFinishEnd(get, never):FlxTypedSignal<Void->Void>;
+	public var onPlay(get, never):FlxTypedSignal<String->Bool->Bool->Int->Void>;
+	public var onLoop(get, never):FlxTypedSignal<Void->Void>;
+
+	var _onFinish:FlxTypedSignal<Void->Void>;
+	var _onFinishEnd:FlxTypedSignal<Void->Void>;
+	var _onPlay:FlxTypedSignal<String->Bool->Bool->Int->Void>;
+	var _onLoop:FlxTypedSignal<Void->Void>;
+
+	inline function get_onFinish():FlxTypedSignal<Void->Void>
+	{
+		if (_onFinish == null)
+			_onFinish = new FlxTypedSignal();
+		return _onFinish;
+	}
+
+	inline function get_onFinishEnd():FlxTypedSignal<Void->Void>
+	{
+		if (_onFinishEnd == null)
+			_onFinishEnd = new FlxTypedSignal();
+		return _onFinishEnd;
+	}
+
+	inline function get_onPlay():FlxTypedSignal<String->Bool->Bool->Int->Void>
+	{
+		if (_onPlay == null)
+			_onPlay = new FlxTypedSignal();
+		return _onPlay;
+	}
+
+	inline function get_onLoop():FlxTypedSignal<Void->Void>
+	{
+		if (_onLoop == null)
+			_onLoop = new FlxTypedSignal();
+		return _onLoop;
+	}
 
 	/**
 	 * @param   name        What this animation should be called (e.g. `"run"`).
@@ -153,10 +186,14 @@ class FlxAnimation extends FlxBaseAnimation
 	 */
 	override public function destroy():Void
 	{
-		FlxDestroyUtil.destroy(onFinish);
-		FlxDestroyUtil.destroy(onFinishEnd);
-		FlxDestroyUtil.destroy(onPlay);
-		FlxDestroyUtil.destroy(onLoop);
+		FlxDestroyUtil.destroy(_onFinish);
+		FlxDestroyUtil.destroy(_onFinishEnd);
+		FlxDestroyUtil.destroy(_onPlay);
+		FlxDestroyUtil.destroy(_onLoop);
+		_onFinish = null;
+		_onFinishEnd = null;
+		_onPlay = null;
+		_onLoop = null;
 		frames = null;
 		name = null;
 		super.destroy();
@@ -202,7 +239,8 @@ class FlxAnimation extends FlxBaseAnimation
 		if (finished)
 		{
 			_frameFinishedEndTimer = frameDuration;
-			onFinish.dispatch();
+			if (_onFinish != null)
+				_onFinish.dispatch();
 			if (parent != null)
 				parent.fireFinishCallback(name);
 		}
@@ -213,7 +251,8 @@ class FlxAnimation extends FlxBaseAnimation
 
 		if (parent != null)
 			parent.firePlayCallback(name, Force, Reversed, curFrame);
-		onPlay.dispatch(name, Force, Reversed, curFrame);
+		if (_onPlay != null)
+			_onPlay.dispatch(name, Force, Reversed, curFrame);
 	}
 
 	public function restart():Void
@@ -258,8 +297,10 @@ class FlxAnimation extends FlxBaseAnimation
 
 	inline function _doFinishedEndCallback():Void
 	{
-		parent.onFinishEnd.dispatch(name);
-		onFinishEnd.dispatch();
+		if (parent._onFinishEnd != null)
+			parent._onFinishEnd.dispatch(name);
+		if (_onFinishEnd != null)
+			_onFinishEnd.dispatch();
 	}
 
 	override public function update(elapsed:Float):Void
@@ -293,7 +334,8 @@ class FlxAnimation extends FlxBaseAnimation
 				{
 					curFrame = numFrames - 1;
 					parent.fireLoopCallback(name);
-					onLoop.dispatch();
+					if (_onLoop != null)
+						_onLoop.dispatch();
 				}
 				else
 				{
@@ -306,7 +348,8 @@ class FlxAnimation extends FlxBaseAnimation
 				{
 					curFrame = loopPoint;
 					parent.fireLoopCallback(name);
-					onLoop.dispatch();
+					if (_onLoop != null)
+						_onLoop.dispatch();
 				}
 				else
 				{
@@ -362,7 +405,8 @@ class FlxAnimation extends FlxBaseAnimation
 		if (finished)
 		{
 			_frameFinishedEndTimer = frameDuration;
-			onFinish.dispatch();
+			if (_onFinish != null)
+				_onFinish.dispatch();
 			if (parent != null)
 				parent.fireFinishCallback(name);
 		}
