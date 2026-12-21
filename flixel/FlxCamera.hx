@@ -2179,9 +2179,9 @@ class FlxCamera extends FlxBasic
 		angle = Angle;
 		flashSprite.rotation = rotateSprite ? Angle : 0;
 
-		var radians:Float = angle * FlxAngle.TO_RAD;
-		_sinAngle = Math.sin(radians);
-		_cosAngle = Math.cos(radians);
+		calcAngleTris();
+		calcMarginX();
+		calcMarginY();
 		return Angle;
 	}
 
@@ -2260,12 +2260,19 @@ class FlxCamera extends FlxBasic
 
 	inline function calcMarginX():Void
 	{
-		viewMarginX = 0.5 * width * (scaleX - initialZoom) / scaleX;
+		viewMarginX = 0.5 * (width * scaleX - (Math.abs(_cosAngle * width) + Math.abs(_sinAngle * height)) * initialZoom) / scaleX;
 	}
 
 	inline function calcMarginY():Void
 	{
-		viewMarginY = 0.5 * height * (scaleY - initialZoom) / scaleY;
+		viewMarginY = 0.5 * (height * scaleY - (Math.abs(_cosAngle * height) + Math.abs(_sinAngle * width)) * initialZoom) / scaleY;
+	}
+
+	inline function calcAngleTris()
+	{
+		final radians = angle * FlxAngle.TO_RAD;
+		_sinAngle = Math.sin(radians);
+		_cosAngle = Math.cos(radians);
 	}
 	
 	static inline function get_defaultCameras():Array<FlxCamera>
