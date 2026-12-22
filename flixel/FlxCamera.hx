@@ -1966,7 +1966,7 @@ class FlxCamera extends FlxBasic
 	{
 		_helperMatrix.setTo(scaleX, 0, 0, scaleY, (-0.5 * width) * scaleX, (-0.5 * height) * scaleY);
 		_helperMatrix.rotateWithTrig(_cosAngle, _sinAngle);
-		_helperMatrix.translate(0.5 * width, 0.5 * height);
+		_helperMatrix.translate(0.5 * width * initialZoom, 0.5 * height * initialZoom);
 	}
 
 	/**
