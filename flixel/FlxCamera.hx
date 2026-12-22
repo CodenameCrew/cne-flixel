@@ -2221,7 +2221,7 @@ class FlxCamera extends FlxBasic
 
 	function set_legacyCanvasMatrix(value:Bool):Bool
 	{
-		legacyCanvasMatrix = value;
+		if (legacyCanvasMatrix = value) _scrollRect.scaleX = _scrollRect.scaleY = 1;
 		updateScrollRect();
 		updateInternalSpritePositions();
 		return value;
