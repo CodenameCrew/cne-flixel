@@ -908,8 +908,8 @@ class FlxText extends FlxSprite
 		switch(borderStyle)
 		{
 			case SHADOW if (_shadowOffset.x != 1 || _shadowOffset.y != 1):
-				borderWidth += Math.abs(_shadowOffset.x);
-				borderHeight += Math.abs(_shadowOffset.y);
+				borderWidth += Math.abs(_shadowOffset.x * borderSize);
+				borderHeight += Math.abs(_shadowOffset.y * borderSize);
 			
 			case SHADOW: // With the default shadowOffset value
 				borderWidth += Math.abs(borderSize);
@@ -1119,21 +1119,21 @@ class FlxText extends FlxSprite
 		switch(borderStyle)
 		{
 			case SHADOW if (_shadowOffset.x != 1 || _shadowOffset.y != 1):
-				_graphicOffset.x = _shadowOffset.x > 0 ? _shadowOffset.x : 0;
-				_graphicOffset.y = _shadowOffset.y > 0 ? _shadowOffset.y : 0;
+				_graphicOffset.x = Math.max(0, -_shadowOffset.x * borderSize);
+				_graphicOffset.y = Math.max(0, -_shadowOffset.y * borderSize);
 			
 			case SHADOW: // With the default shadowOffset value
-				if (borderSize < 0)
-					_graphicOffset.set(-borderSize, -borderSize);
+				_graphicOffset.x = Math.max(0, -borderSize);
+				_graphicOffset.y = Math.max(0, -borderSize);
 			
 			case SHADOW_XY(offsetX, offsetY):
-				_graphicOffset.x = offsetX < 0 ? -offsetX : 0;
-				_graphicOffset.y = offsetY < 0 ? -offsetY : 0;
+				_graphicOffset.x = Math.max(0, -offsetX);
+				_graphicOffset.y = Math.max(0, -offsetY);
 			
-			case OUTLINE_FAST | OUTLINE | OUTLINE_CARDINAL if (borderSize < 0):
-				_graphicOffset.set(-borderSize, -borderSize);
+			case OUTLINE_FAST | OUTLINE | OUTLINE_CARDINAL:
+				_graphicOffset.set(Math.abs(borderSize), Math.abs(borderSize));
 			
-			case NONE | OUTLINE_FAST | OUTLINE | OUTLINE_CARDINAL:
+			case NONE:
 				_graphicOffset.set(0, 0);
 		}
 		_matrix.translate(_graphicOffset.x, _graphicOffset.y);
@@ -1144,18 +1144,18 @@ class FlxText extends FlxSprite
 				// Render a shadow beneath the text using the shadowOffset property
 				applyFormats(_formatAdjusted, true);
 				
-				var iterations = borderQuality < 1 ? 1 : Std.int(Math.abs(borderSize) * borderQuality);
-				final delta = borderSize / iterations;
-
-				var graphic:BitmapData = _hasBorderAlpha ? _borderPixels : graphic.bitmap;
-				for (i in 0...iterations)
-				{
-					_matrix.translate(delta, delta); // upper-left
-					drawTextFieldTo(graphic);
-					// copyTextWithOffset(delta, delta);
-				}
+				final originX = _matrix.tx;
+				final originY = _matrix.ty;
 				
-				_matrix.translate(-_shadowOffset.x * borderSize, -_shadowOffset.y * borderSize);
+				final iterations = borderQuality < 1 ? 1 : FlxMath.maxInt(1, Std.int(Math.abs(borderSize) * borderQuality));
+				var i = iterations + 1;
+				while (i-- > 1)
+				{
+					copyTextWithOffset(_shadowOffset.x * borderSize / iterations * i, _shadowOffset.y * borderSize / iterations * i);
+					// reset to origin
+					_matrix.tx = originX;
+					_matrix.ty = originY;
+				}
 			
 			case SHADOW: // With the default shadowOffset value
 				// Render a shadow beneath the text
@@ -1182,8 +1182,8 @@ class FlxText extends FlxSprite
 				final originY = _matrix.ty;
 				
 				// Size is max of both, so (4, 4) has 4 iterations, just like SHADOW
-				final size = Math.max(shadowX, shadowY);
-				final iterations = borderQuality < 1 ? 1 : Std.int(size * borderQuality);
+				final size = Math.max(Math.abs(shadowX), Math.abs(shadowY));
+				final iterations = borderQuality < 1 ? 1 : FlxMath.maxInt(1, Std.int(size * borderQuality));
 				var i = iterations + 1;
 				while (i-- > 1)
 				{
