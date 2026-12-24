@@ -265,8 +265,8 @@ class FlxLayer extends FlxBasic
 		textureScale = Math.min(textureScale, MAX_TEXTURE_SIZE / requestedW);
 		textureScale = Math.min(textureScale, MAX_TEXTURE_SIZE / requestedH);
 		
-		var tw = Math.max(1, Math.ceil(requestedW * textureScale));
-		var th = Math.max(1, Math.ceil(requestedH * textureScale));
+		var tw:Int = Std.int(Math.max(1, Math.ceil(requestedW * textureScale)));
+		var th:Int = Std.int(Math.max(1, Math.ceil(requestedH * textureScale)));
 
 		target.left = left;
 		target.top = top;
