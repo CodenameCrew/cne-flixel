@@ -253,23 +253,29 @@ class FlxLayer extends FlxBasic
 			regionW = Math.max(1, Math.ceil(maxX) - left);
 			regionH = Math.max(1, Math.ceil(maxY) - top);
 		}
+
 		var sx = Math.max(0.01, Math.abs(camera.totalScaleX));
 		var sy = Math.max(0.01, Math.abs(camera.totalScaleY));
+
+		var requestedW = regionW * sx;
+		var requestedH = regionH * sy;
 		
-		var tw = Math.ceil(regionW * sx);
-		var th = Math.ceil(regionH * sy);
-		if (tw > MAX_TEXTURE_SIZE)
-			tw = MAX_TEXTURE_SIZE;
-		if (th > MAX_TEXTURE_SIZE)
-			th = MAX_TEXTURE_SIZE;
-			
+		var textureScale:Float = 1.0;
+		
+		textureScale = Math.min(textureScale, MAX_TEXTURE_SIZE / requestedW);
+		textureScale = Math.min(textureScale, MAX_TEXTURE_SIZE / requestedH);
+		
+		var tw = Math.max(1, Math.ceil(requestedW * textureScale));
+		var th = Math.max(1, Math.ceil(requestedH * textureScale));
+
 		target.left = left;
 		target.top = top;
+
 		target.scaleX = tw / regionW;
 		target.scaleY = th / regionH;
-		
+
 		target.smooth = target.rotated || (camera.rotateSprite && camera.angle != 0);
-		
+
 		if (target.texture.width != tw || target.texture.height != th)
 		{
 			target.texture.init(tw, th);
