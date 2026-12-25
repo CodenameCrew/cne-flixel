@@ -1,3 +1,4 @@
+
 package flixel;
 
 import openfl.display.BitmapData;
@@ -254,11 +255,8 @@ class FlxLayer extends FlxBasic
 			regionH = Math.max(1, Math.ceil(maxY) - top);
 		}
 
-		var sx = Math.max(0.01, Math.abs(camera.totalScaleX));
-		var sy = Math.max(0.01, Math.abs(camera.totalScaleY));
-
-		var requestedW = regionW * sx;
-		var requestedH = regionH * sy;
+		var requestedW = regionW;
+		var requestedH = regionH;
 		
 		var textureScale:Float = 1.0;
 		
@@ -271,8 +269,8 @@ class FlxLayer extends FlxBasic
 		target.left = left;
 		target.top = top;
 
-		target.scaleX = tw / regionW;
-		target.scaleY = th / regionH;
+		target.scaleX = 1.0;
+		target.scaleY = 1.0;
 
 		target.smooth = target.rotated || (camera.rotateSprite && camera.angle != 0);
 
